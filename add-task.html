@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Task - To-Do List</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">📋 Task Manager</div>
+            <button class="hamburger" id="hamburger" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-menu" id="navMenu">
+                <li><a href="index.html">Dashboard</a></li>
+                <li><a href="add-task.html" class="active">Add Task</a></li>
+                <li><a href="view-tasks.html">My Tasks</a></li>
+                <li><a href="completed-tasks.html">Completed</a></li>
+                <li><a href="settings.html">Settings</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <main class="main-content">
+            <section class="form-section">
+                <h1>✏️ Create New Task</h1>
+                
+                <form id="taskForm" class="task-form">
+                    <div class="form-group">
+                        <label for="taskTitle">Task Title *</label>
+                        <input 
+                            type="text" 
+                            id="taskTitle" 
+                            placeholder="Enter task title..."
+                            required
+                        >
+                        <div class="error-message" id="titleError"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="taskDescription">Description</label>
+                        <textarea 
+                            id="taskDescription" 
+                            placeholder="Enter task description (optional)..."
+                            rows="4"
+                        ></textarea>
+                        <div class="char-counter">
+                            <span id="charCount">0</span>/500 characters
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="taskPriority">Priority</label>
+                            <select id="taskPriority">
+                                <option value="low">🟢 Low</option>
+                                <option value="medium" selected>🟡 Medium</option>
+                                <option value="high">🔴 High</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="taskDueDate">Due Date</label>
+                            <input type="date" id="taskDueDate">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="taskCategory">Category</label>
+                            <select id="taskCategory">
+                                <option value="">Select category...</option>
+                                <option value="work">💼 Work</option>
+                                <option value="personal">👤 Personal</option>
+                                <option value="shopping">🛒 Shopping</option>
+                                <option value="health">🏥 Health</option>
+                                <option value="other">📌 Other</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">✅ Create Task</button>
+                        <a href="view-tasks.html" class="btn-secondary">Cancel</a>
+                    </div>
+                </form>
+
+                <div id="successMessage" class="success-message hidden">
+                    ✅ Task created successfully! <a href="view-tasks.html">View all tasks</a>
+                </div>
+            </section>
+
+            <section class="task-tips">
+                <h2>💡 Task Tips</h2>
+                <ul>
+                    <li>Use clear and specific task titles</li>
+                    <li>Add descriptions for complex tasks</li>
+                    <li>Set priority levels to focus on important tasks</li>
+                    <li>Use due dates to stay organized</li>
+                    <li>Categorize tasks for better management</li>
+                </ul>
+            </section>
+        </main>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2024 Task Manager | Built with ❤️</p>
+    </footer>
+
+    <script src="app.js"></script>
+    <script>
+        // Hamburger menu toggle
+        const hamburger = document.getElementById('hamburger');
+        const navMenu = document.getElementById('navMenu');
+
+        if (hamburger) {
+            hamburger.addEventListener('click', function() {
+                hamburger.classList.toggle('active');
+                navMenu.classList.toggle('active');
+            });
+
+            document.querySelectorAll('.nav-menu a').forEach(link => {
+                link.addEventListener('click', function() {
+                    hamburger.classList.remove('active');
+                    navMenu.classList.remove('active');
+                });
+            });
+
+            document.addEventListener('click', function(event) {
+                if (!event.target.closest('.nav-container')) {
+                    hamburger.classList.remove('active');
+                    navMenu.classList.remove('active');
+                }
+            });
+        }
+
+        const taskForm = document.getElementById('taskForm');
+        const taskTitle = document.getElementById('taskTitle');
+        const taskDescription = document.getElementById('taskDescription');
+        const charCount = document.getElementById('charCount');
+        const titleError = document.getElementById('titleError');
+        const successMessage = document.getElementById('successMessage');
+
+        // Character counter
+        taskDescription.addEventListener('input', function() {
+            charCount.textContent = this.value.length;
+        });
+
+        // Form validation and submission
+        taskForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Clear previous errors
+            titleError.textContent = '';
+            
+            const title = taskTitle.value.trim();
+            const description = taskDescription.value.trim();
+            const priority = document.getElementById('taskPriority').value;
+            const dueDate = document.getElementById('taskDueDate').value;
+            const category = document.getElementById('taskCategory').value;
+
+            // Validation
+            if (!title) {
+                titleError.textContent = '⚠️ Task title is required!';
+                taskTitle.classList.add('input-error');
+                return;
+            }
+
+            if (title.length < 3) {
+                titleError.textContent = '⚠️ Task title must be at least 3 characters long!';
+                taskTitle.classList.add('input-error');
+                return;
+            }
+
+            // Remove error class if validation passes
+            taskTitle.classList.remove('input-error');
+
+            try {
+                const task = {
+                    id: Date.now(),
+                    title: title,
+                    description: description,
+                    priority: priority,
+                    dueDate: dueDate,
+                    category: category,
+                    completed: false,
+                    createdAt: new Date().toISOString()
+                };
+
+                let tasks = getTasks();
+                tasks.push(task);
+                saveTasks(tasks);
+
+                // Reset form
+                taskForm.reset();
+                charCount.textContent = '0';
+                taskTitle.classList.remove('input-error');
+
+                // Show success message
+                successMessage.classList.remove('hidden');
+                setTimeout(() => {
+                    successMessage.classList.add('hidden');
+                }, 3000);
+
+                showNotification('Task created successfully! 🎉', 'success');
+            } catch (error) {
+                console.error('Error adding task:', error);
+                showNotification('Error creating task. Please try again.', 'error');
+            }
+        });
+
+        // Focus on title input on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            taskTitle.focus();
+        });
+    </script>
+</body>
+</html>

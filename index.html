@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To-Do List - Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">📋 Task Manager</div>
+            <button class="hamburger" id="hamburger" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-menu" id="navMenu">
+                <li><a href="index.html" class="active">Dashboard</a></li>
+                <li><a href="add-task.html">Add Task</a></li>
+                <li><a href="view-tasks.html">My Tasks</a></li>
+                <li><a href="completed-tasks.html">Completed</a></li>
+                <li><a href="settings.html">Settings</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <main class="main-content">
+            <section class="dashboard">
+                <h1>📊 Task Dashboard</h1>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">📝</div>
+                        <div class="stat-info">
+                            <h3>Total Tasks</h3>
+                            <p class="stat-number" id="totalTasks">0</p>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon">⏳</div>
+                        <div class="stat-info">
+                            <h3>Pending</h3>
+                            <p class="stat-number" id="pendingTasks">0</p>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon">✅</div>
+                        <div class="stat-info">
+                            <h3>Completed</h3>
+                            <p class="stat-number" id="completedTasks">0</p>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon">🔥</div>
+                        <div class="stat-info">
+                            <h3>Priority</h3>
+                            <p class="stat-number" id="priorityTasks">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <section class="recent-tasks">
+                    <div class="section-header">
+                        <h2>🕐 Recent Tasks</h2>
+                        <a href="view-tasks.html" class="btn-secondary">View All</a>
+                    </div>
+
+                    <div id="recentTasksContainer" class="tasks-preview">
+                        <p class="empty-message">No tasks yet. <a href="add-task.html">Create one now!</a></p>
+                    </div>
+                </section>
+
+                <section class="quick-actions">
+                    <h2>⚡ Quick Actions</h2>
+                    <div class="action-buttons">
+                        <a href="add-task.html" class="btn-primary">+ New Task</a>
+                        <a href="view-tasks.html" class="btn-secondary">View All Tasks</a>
+                        <button class="btn-danger" id="clearCompleted">🗑️ Clear Completed</button>
+                    </div>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2024 Task Manager | Built with ❤️</p>
+    </footer>
+
+    <script src="app.js"></script>
+    <script>
+        // Hamburger menu toggle
+        const hamburger = document.getElementById('hamburger');
+        const navMenu = document.getElementById('navMenu');
+
+        if (hamburger) {
+            hamburger.addEventListener('click', function() {
+                hamburger.classList.toggle('active');
+                navMenu.classList.toggle('active');
+            });
+
+            // Close menu when a link is clicked
+            document.querySelectorAll('.nav-menu a').forEach(link => {
+                link.addEventListener('click', function() {
+                    hamburger.classList.remove('active');
+                    navMenu.classList.remove('active');
+                });
+            });
+
+            // Close menu when clicking outside
+            document.addEventListener('click', function(event) {
+                if (!event.target.closest('.nav-container')) {
+                    hamburger.classList.remove('active');
+                    navMenu.classList.remove('active');
+                }
+            });
+        }
+
+        // Dashboard specific functions
+        function updateDashboard() {
+            try {
+                const tasks = getTasks();
+                const totalTasks = tasks.length;
+                const completedTasks = tasks.filter(t => t.completed).length;
+                const pendingTasks = totalTasks - completedTasks;
+                const priorityTasks = tasks.filter(t => t.priority === 'high' && !t.completed).length;
+
+                document.getElementById('totalTasks').textContent = totalTasks;
+                document.getElementById('pendingTasks').textContent = pendingTasks;
+                document.getElementById('completedTasks').textContent = completedTasks;
+                document.getElementById('priorityTasks').textContent = priorityTasks;
+
+                displayRecentTasks(tasks);
+            } catch (error) {
+                console.error('Error updating dashboard:', error);
+            }
+        }
+
+        function displayRecentTasks(tasks) {
+            const recentContainer = document.getElementById('recentTasksContainer');
+            const recentTasks = tasks.slice(-5).reverse();
+
+            if (recentTasks.length === 0) {
+                recentContainer.innerHTML = '<p class="empty-message">No tasks yet. <a href="add-task.html">Create one now!</a></p>';
+                return;
+            }
+
+            recentContainer.innerHTML = recentTasks.map(task => `
+                <div class="task-preview animate-in">
+                    <div class="task-preview-header">
+                        <h4>${escapeHtml(task.title)}</h4>
+                        <span class="priority-badge priority-${task.priority}">${task.priority}</span>
+                    </div>
+                    <p class="task-description">${escapeHtml(task.description || 'No description')}</p>
+                    <div class="task-preview-footer">
+                        <span class="task-date">📅 ${new Date(task.createdAt).toLocaleDateString()}</span>
+                        <span class="task-status ${task.completed ? 'completed' : 'pending'}">${task.completed ? '✅ Completed' : '⏳ Pending'}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Clear completed tasks
+        document.getElementById('clearCompleted').addEventListener('click', function() {
+            if (confirm('Are you sure you want to delete all completed tasks?')) {
+                try {
+                    const tasks = getTasks();
+                    const activeTasks = tasks.filter(t => !t.completed);
+                    saveTasks(activeTasks);
+                    updateDashboard();
+                    showNotification('Completed tasks cleared!', 'success');
+                } catch (error) {
+                    console.error('Error clearing completed tasks:', error);
+                    showNotification('Error clearing tasks', 'error');
+                }
+            }
+        });
+
+        // Load dashboard on page load
+        document.addEventListener('DOMContentLoaded', updateDashboard);
+    </script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Completed Tasks - To-Do List</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">📋 Task Manager</div>
+            <button class="hamburger" id="hamburger" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-menu" id="navMenu">
+                <li><a href="index.html">Dashboard</a></li>
+                <li><a href="add-task.html">Add Task</a></li>
+                <li><a href="view-tasks.html">My Tasks</a></li>
+                <li><a href="completed-tasks.html" class="active">Completed</a></li>
+                <li><a href="settings.html">Settings</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <main class="main-content">
+            <div class="page-header">
+                <h1>✅ Completed Tasks</h1>
+                <button id="clearAllCompleted" class="btn-danger">Delete All Completed</button>
+            </div>
+
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <span class="stat-label">Total Completed:</span>
+                    <span class="stat-value" id="completedCount">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Completion Rate:</span>
+                    <span class="stat-value" id="completionRate">0%</span>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table class="tasks-table">
+                    <thead>
+                        <tr>
+                            <th>Task Title</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                            <th>Category</th>
+                            <th>Completed Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="completedTasksBody">
+                        <tr class="empty-row">
+                            <td colspan="6" class="empty-message">No completed tasks yet. <a href="add-task.html">Create a task and complete it!</a></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2024 Task Manager | Built with ❤️</p>
+    </footer>
+
+    <script src="app.js"></script>
+    <script>
+        // Hamburger menu toggle
+        const hamburger = document.getElementById('hamburger');
+        const navMenu = document.getElementById('navMenu');
+
+        if (hamburger) {
+            hamburger.addEventListener('click', function() {
+                hamburger.classList.toggle('active');
+                navMenu.classList.toggle('active');
+            });
+
+            document.querySelectorAll('.nav-menu a').forEach(link => {
+                link.addEventListener('click', function() {
+                    hamburger.classList.remove('active');
+                    navMenu.classList.remove('active');
+                });
+            });
+
+            document.addEventListener('click', function(event) {
+                if (!event.target.closest('.nav-container')) {
+                    hamburger.classList.remove('active');
+                    navMenu.classList.remove('active');
+                }
+            });
+        }
+
+        function loadCompletedTasks() {
+            try {
+                const tasks = getTasks();
+                const completedTasks = tasks.filter(task => task.completed);
+                const totalTasks = tasks.length;
+                
+                // Update stats
+                document.getElementById('completedCount').textContent = completedTasks.length;
+                const completionRate = totalTasks === 0 ? 0 : Math.round((completedTasks.length / totalTasks) * 100);
+                document.getElementById('completionRate').textContent = completionRate + '%';
+
+                renderCompletedTasks(completedTasks);
+            } catch (error) {
+                console.error('Error loading completed tasks:', error);
+                showNotification('Error loading tasks', 'error');
+            }
+        }
+
+        function renderCompletedTasks(completedTasks) {
+            const tbody = document.getElementById('completedTasksBody');
+
+            if (completedTasks.length === 0) {
+                tbody.innerHTML = '<tr class="empty-row"><td colspan="6" class="empty-message">No completed tasks yet. <a href="add-task.html">Create a task and complete it!</a></td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = completedTasks.map(task => `
+                <tr class="task-row completed-row animate-in" data-task-id="${task.id}">
+                    <td class="task-title"><s>${escapeHtml(task.title)}</s></td>
+                    <td class="task-description"><s>${escapeHtml(task.description ? task.description.substring(0, 50) + (task.description.length > 50 ? '...' : '') : '-')}</s></td>
+                    <td><span class="priority-badge priority-${task.priority}">${task.priority}</span></td>
+                    <td>${task.category ? `<span class="category-badge">${task.category}</span>` : '-'}</td>
+                    <td>${new Date(task.completedDate || task.updatedAt || task.createdAt).toLocaleDateString()}</td>
+                    <td class="task-actions">
+                        <button class="btn-undo" onclick="undoTask(${task.id})" title="Mark as incomplete">↩️</button>
+                        <button class="btn-delete" onclick="deleteTask(${task.id})" title="Delete task">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function undoTask(taskId) {
+            try {
+                const tasks = getTasks();
+                const task = tasks.find(t => t.id === taskId);
+                if (task) {
+                    task.completed = false;
+                    saveTasks(tasks);
+                    loadCompletedTasks();
+                    showNotification('Task marked as incomplete! ↩️', 'success');
+                }
+            } catch (error) {
+                console.error('Error undoing task:', error);
+                showNotification('Error undoing task', 'error');
+            }
+        }
+
+        function deleteTask(taskId) {
+            if (confirm('Are you sure you want to delete this task?')) {
+                try {
+                    const tasks = getTasks();
+                    const filteredTasks = tasks.filter(t => t.id !== taskId);
+                    saveTasks(filteredTasks);
+                    loadCompletedTasks();
+                    showNotification('Task deleted successfully! 🗑️', 'success');
+                } catch (error) {
+                    console.error('Error deleting task:', error);
+                    showNotification('Error deleting task', 'error');
+                }
+            }
+        }
+
+        // Clear all completed tasks
+        document.getElementById('clearAllCompleted').addEventListener('click', function() {
+            if (confirm('Are you sure you want to delete ALL completed tasks? This cannot be undone.')) {
+                try {
+                    const tasks = getTasks();
+                    const activeTasks = tasks.filter(t => !t.completed);
+                    saveTasks(activeTasks);
+                    loadCompletedTasks();
+                    showNotification('All completed tasks deleted! 🗑️', 'success');
+                } catch (error) {
+                    console.error('Error clearing completed tasks:', error);
+                    showNotification('Error clearing tasks', 'error');
+                }
+            }
+        });
+
+        // Load tasks on page load
+        document.addEventListener('DOMContentLoaded', loadCompletedTasks);
+    </script>
+</body>
+</html>

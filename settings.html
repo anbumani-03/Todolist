@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - To-Do List</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">📋 Task Manager</div>
+            <button class="hamburger" id="hamburger" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-menu" id="navMenu">
+                <li><a href="index.html">Dashboard</a></li>
+                <li><a href="add-task.html">Add Task</a></li>
+                <li><a href="view-tasks.html">My Tasks</a></li>
+                <li><a href="completed-tasks.html">Completed</a></li>
+                <li><a href="settings.html" class="active">Settings</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <main class="main-content">
+            <h1>⚙️ Settings</h1>
+
+            <div class="settings-grid">
+                <!-- Display Settings -->
+                <section class="settings-card">
+                    <h2>🎨 Display Settings</h2>
+                    <div class="setting-item">
+                        <label for="darkMode">
+                            <input type="checkbox" id="darkMode">
+                            Dark Mode
+                        </label>
+                    </div>
+                    <div class="setting-item">
+                        <label>
+                            <input type="checkbox" id="animations" checked>
+                            Enable Animations
+                        </label>
+                    </div>
+                    <div class="setting-item">
+                        <label for="tasksPerPage">Tasks Per Page:</label>
+                        <input type="number" id="tasksPerPage" min="5" max="50" value="10">
+                    </div>
+                </section>
+
+                <!-- Notification Settings -->
+                <section class="settings-card">
+                    <h2>🔔 Notification Settings</h2>
+                    <div class="setting-item">
+                        <label>
+                            <input type="checkbox" id="taskNotifications" checked>
+                            Enable Task Notifications
+                        </label>
+                    </div>
+                    <div class="setting-item">
+                        <label>
+                            <input type="checkbox" id="dueDateReminders" checked>
+                            Due Date Reminders
+                        </label>
+                    </div>
+                    <div class="setting-item">
+                        <label for="reminderTime">Reminder Time:</label>
+                        <input type="time" id="reminderTime" value="09:00">
+                    </div>
+                </section>
+
+                <!-- View Preferences -->
+                <section class="settings-card">
+                    <h2>👁️ View Preferences</h2>
+                    <div class="setting-item">
+                        <label for="defaultSort">Default Sort Order:</label>
+                        <select id="defaultSort">
+                            <option value="newest">Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                            <option value="priority">By Priority</option>
+                            <option value="duedate">By Due Date</option>
+                        </select>
+                    </div>
+                    <div class="setting-item">
+                        <label>
+                            <input type="checkbox" id="showCategories" checked>
+                            Show Categories
+                        </label>
+                    </div>
+                    <div class="setting-item">
+                        <label>
+                            <input type="checkbox" id="showPriority" checked>
+                            Show Priority Indicators
+                        </label>
+                    </div>
+                </section>
+
+                <!-- Data Management -->
+                <section class="settings-card">
+                    <h2>💾 Data Management</h2>
+                    <div class="data-actions">
+                        <button id="exportBtn" class="btn-secondary">📥 Export Tasks (JSON)</button>
+                        <button id="importBtn" class="btn-secondary">📤 Import Tasks</button>
+                        <input type="file" id="importFile" accept=".json" style="display:none;">
+                    </div>
+                    <div class="data-stats">
+                        <p>Total Data Size: <span id="dataSize">0 KB</span></p>
+                        <p>Last Backup: <span id="lastBackup">Never</span></p>
+                    </div>
+                </section>
+
+                <!-- Danger Zone -->
+                <section class="settings-card danger-zone">
+                    <h2>🚨 Danger Zone</h2>
+                    <p class="warning-text">These actions cannot be undone!</p>
+                    <div class="danger-actions">
+                        <button id="resetSettings" class="btn-warning">⚠️ Reset Settings</button>
+                        <button id="deleteAllData" class="btn-danger">🗑️ Delete All Data</button>
+                    </div>
+                </section>
+
+                <!-- About -->
+                <section class="settings-card">
+                    <h2>ℹ️ About</h2>
+                    <div class="about-info">
+                        <p><strong>Task Manager v1.0</strong></p>
+                        <p>A simple and efficient to-do list application</p>
+                        <p>Built with ❤️ using HTML, CSS, and JavaScript</p>
+                        <p>&copy; 2024 All Rights Reserved</p>
+                    </div>
+                </section>
+            </div>
+
+            <div class="settings-actions">
+                <button id="saveSettings" class="btn-primary">💾 Save All Settings</button>
+                <button id="resetToDefault" class="btn-secondary">↺ Reset to Default</button>
+            </div>
+        </main>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2024 Task Manager | Built with ❤️</p>
+    </footer>
+
+    <script src="app.js"></script>
+    <script>
+        // Hamburger menu toggle
+        const hamburger = document.getElementById('hamburger');
+        const navMenu = document.getElementById('navMenu');
+
+        if (hamburger) {
+            hamburger.addEventListener('click', function() {
+                hamburger.classList.toggle('active');
+                navMenu.classList.toggle('active');
+            });
+
+            document.querySelectorAll('.nav-menu a').forEach(link => {
+                link.addEventListener('click', function() {
+                    hamburger.classList.remove('active');
+                    navMenu.classList.remove('active');
+                });
+            });
+
+            document.addEventListener('click', function(event) {
+                if (!event.target.closest('.nav-container')) {
+                    hamburger.classList.remove('active');
+                    navMenu.classList.remove('active');
+                }
+            });
+        }
+
+        // Load settings on page load
+        function loadSettings() {
+            try {
+                const settings = getSettings();
+                document.getElementById('darkMode').checked = settings.darkMode || false;
+                document.getElementById('animations').checked = settings.animations !== false;
+                document.getElementById('tasksPerPage').value = settings.tasksPerPage || 10;
+                document.getElementById('taskNotifications').checked = settings.taskNotifications !== false;
+                document.getElementById('dueDateReminders').checked = settings.dueDateReminders !== false;
+                document.getElementById('reminderTime').value = settings.reminderTime || '09:00';
+                document.getElementById('defaultSort').value = settings.defaultSort || 'newest';
+                document.getElementById('showCategories').checked = settings.showCategories !== false;
+                document.getElementById('showPriority').checked = settings.showPriority !== false;
+
+                updateDataSize();
+                updateLastBackup();
+            } catch (error) {
+                console.error('Error loading settings:', error);
+            }
+        }
+
+        function saveSettings() {
+            try {
+                const settings = {
+                    darkMode: document.getElementById('darkMode').checked,
+                    animations: document.getElementById('animations').checked,
+                    tasksPerPage: parseInt(document.getElementById('tasksPerPage').value),
+                    taskNotifications: document.getElementById('taskNotifications').checked,
+                    dueDateReminders: document.getElementById('dueDateReminders').checked,
+                    reminderTime: document.getElementById('reminderTime').value,
+                    defaultSort: document.getElementById('defaultSort').value,
+                    showCategories: document.getElementById('showCategories').checked,
+                    showPriority: document.getElementById('showPriority').checked
+                };
+
+                localStorage.setItem('taskManagerSettings', JSON.stringify(settings));
+                
+                // Apply dark mode
+                if (settings.darkMode) {
+                    document.body.classList.add('dark-mode');
+                } else {
+                    document.body.classList.remove('dark-mode');
+                }
+
+                showNotification('Settings saved successfully! 💾', 'success');
+            } catch (error) {
+                console.error('Error saving settings:', error);
+                showNotification('Error saving settings', 'error');
+            }
+        }
+
+        function updateDataSize() {
+            try {
+                const tasks = getTasks();
+                const settings = getSettings();
+                const dataSize = new Blob([JSON.stringify(tasks) + JSON.stringify(settings)]).size;
+                const sizeInKB = (dataSize / 1024).toFixed(2);
+                document.getElementById('dataSize').textContent = sizeInKB + ' KB';
+            } catch (error) {
+                console.error('Error calculating data size:', error);
+            }
+        }
+
+        function updateLastBackup() {
+            try {
+                const lastBackupTime = localStorage.getItem('lastBackupTime');
+                if (lastBackupTime) {
+                    const date = new Date(parseInt(lastBackupTime));
+                    document.getElementById('lastBackup').textContent = date.toLocaleString();
+                }
+            } catch (error) {
+                console.error('Error updating last backup:', error);
+            }
+        }
+
+        // Export tasks
+        document.getElementById('exportBtn').addEventListener('click', function() {
+            try {
+                const tasks = getTasks();
+                const dataStr = JSON.stringify(tasks, null, 2);
+                const dataBlob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(dataBlob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `tasks-backup-${new Date().toISOString().split('T')[0]}.json`;
+                link.click();
+                URL.revokeObjectURL(url);
+                showNotification('Tasks exported successfully! 📥', 'success');
+            } catch (error) {
+                console.error('Error exporting tasks:', error);
+                showNotification('Error exporting tasks', 'error');
+            }
+        });
+
+        // Import tasks
+        document.getElementById('importBtn').addEventListener('click', function() {
+            document.getElementById('importFile').click();
+        });
+
+        document.getElementById('importFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const importedTasks = JSON.parse(event.target.result);
+                    if (Array.isArray(importedTasks)) {
+                        const currentTasks = getTasks();
+                        const mergedTasks = [...currentTasks, ...importedTasks];
+                        saveTasks(mergedTasks);
+                        updateDataSize();
+                        showNotification(`${importedTasks.length} tasks imported successfully! 📤`, 'success');
+                    } else {
+                        showNotification('Invalid file format', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error importing tasks:', error);
+                    showNotification('Error importing tasks', 'error');
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        // Save settings button
+        document.getElementById('saveSettings').addEventListener('click', saveSettings);
+
+        // Reset to default settings
+        document.getElementById('resetToDefault').addEventListener('click', function() {
+            if (confirm('Reset all settings to default values?')) {
+                localStorage.removeItem('taskManagerSettings');
+                loadSettings();
+                showNotification('Settings reset to default! ↺', 'success');
+            }
+        });
+
+        // Delete all data
+        document.getElementById('deleteAllData').addEventListener('click', function() {
+            if (confirm('Are you sure? This will delete ALL tasks and cannot be undone!')) {
+                if (confirm('Really delete everything?')) {
+                    try {
+                        localStorage.removeItem('todoTasks');
+                        updateDataSize();
+                        showNotification('All data deleted! 🗑️', 'success');
+                        setTimeout(() => {
+                            window.location.href = 'index.html';
+                        }, 1500);
+                    } catch (error) {
+                        console.error('Error deleting data:', error);
+                        showNotification('Error deleting data', 'error');
+                    }
+                }
+            }
+        });
+
+        // Reset settings
+        document.getElementById('resetSettings').addEventListener('click', function() {
+            if (confirm('Reset all settings to default?')) {
+                localStorage.removeItem('taskManagerSettings');
+                loadSettings();
+                showNotification('Settings reset! ⚠️', 'success');
+            }
+        });
+
+        // Load settings on page load
+        document.addEventListener('DOMContentLoaded', loadSettings);
+    </script>
+</body>
+</html>
